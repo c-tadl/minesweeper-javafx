@@ -73,52 +73,98 @@ public class GameManager {
 
     public void loadSelectionScene()
     {
-        VBox vbox = new VBox();
+        Font pixelFont = Font.loadFont(getClass().getResourceAsStream("/fonts/pixel.ttf"), 24);
+        String fontFamily = (pixelFont != null) ? pixelFont.getFamily() : "Courier New";
 
-        // Add slider for selecting map dimensions
-        Slider mapDimensionsSlider = new Slider(8, 20, 16);
-        Label mapDimensionsLabel = new Label("16");
+        VBox vbox = new VBox(25);
+        vbox.setAlignment(Pos.CENTER);
+        vbox.setPadding(new Insets(40));
+        vbox.setStyle("-fx-background-color: #1db93c;");
 
+        String labelStyle = 
+            "-fx-font-family: '" + fontFamily + "';" +
+            "-fx-font-size: 22px;" +
+            "-fx-text-fill: black;"
+        ;
+
+        // Map Dimensions
         mapDimensions = 16;
-        mapDimensionsSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
-            mapDimensions = newVal.intValue();
-            mapDimensionsLabel.setText(String.format("%d", newVal.intValue()));
-        });
+        int defaultBombPercent = 15;
+        numOfBombs = Math.max(1, Math.min((int) Math.round((mapDimensions * mapDimensions) * (defaultBombPercent / 100.0)), (mapDimensions * mapDimensions) - 9));
 
+        Label mapDimensionsLabel = new Label("MAP SIZE: 16 X 16");
+        mapDimensionsLabel.setStyle(labelStyle);
+
+        Slider mapDimensionsSlider = new Slider(8, 20, mapDimensions);
         mapDimensionsSlider.setMajorTickUnit(1);
         mapDimensionsSlider.setMinorTickCount(0);
         mapDimensionsSlider.setSnapToTicks(true);
+        mapDimensionsSlider.setMaxWidth(340);
 
-        vbox.getChildren().add(mapDimensionsSlider);
-        vbox.getChildren().add(mapDimensionsLabel);
+        // Bomb Percentage (5% to 40%)
+        Label bombPercentLabel = new Label("BOMBS: " + defaultBombPercent + "% (" + numOfBombs + ")");
+        bombPercentLabel.setStyle(labelStyle);
 
-        // Add slider for selecting number of bombs
-        Slider numOfBombsSlider = new Slider(1, 60, 20);
-        Label numOfBombsLabel = new Label("20");
+        Slider bombPercentSlider = new Slider(5, 40, defaultBombPercent);
+        bombPercentSlider.setMajorTickUnit(1);
+        bombPercentSlider.setMinorTickCount(0);
+        bombPercentSlider.setSnapToTicks(true);
+        bombPercentSlider.setMaxWidth(340);
 
-        numOfBombsSlider.setMajorTickUnit(1);
-        numOfBombsSlider.setMinorTickCount(0);
-        numOfBombsSlider.setSnapToTicks(true);
+        mapDimensionsSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
+            mapDimensions = (int) Math.round(newVal.doubleValue());
+            int percent = (int) Math.round(bombPercentSlider.getValue());
+            int totalCells = mapDimensions * mapDimensions;
+            numOfBombs = Math.max(1, Math.min((int) Math.round(totalCells * (percent / 100.0)), totalCells - 9));
 
-        numOfBombs = 20;
-        numOfBombsSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
-            numOfBombs = newVal.intValue();
-            numOfBombsLabel.setText(String.format("%d", newVal.intValue()));
+            mapDimensionsLabel.setText("MAP SIZE: " + mapDimensions + " X " + mapDimensions);
+            bombPercentLabel.setText("BOMBS: " + percent + "% (" + numOfBombs + ")");
         });
 
-        vbox.getChildren().add(numOfBombsSlider);
-        vbox.getChildren().add(numOfBombsLabel);
+        bombPercentSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
+            int percent = (int) Math.round(newVal.doubleValue());
+            int totalCells = mapDimensions * mapDimensions;
+            numOfBombs = Math.max(1, Math.min((int) Math.round(totalCells * (percent / 100.0)), totalCells - 9));
 
-        Button nextButton = new Button();
-        nextButton.setText("NEXT");
-        
-        nextButton.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
-            loadGameScene(mapDimensions, numOfBombs);
+            bombPercentLabel.setText("BOMBS: " + percent + "% (" + numOfBombs + ")");
         });
 
-        vbox.getChildren().add(nextButton);
+        String buttonNormalStyle =
+            "-fx-background-color: transparent;" +
+            "-fx-border-width: 0;" +
+            "-fx-font-family: '" + fontFamily + "';" +
+            "-fx-font-size: 32px;" +
+            "-fx-text-fill: black;" +
+            "-fx-padding: 10 20;" +
+            "-fx-cursor: hand;";
+
+        String buttonHoverStyle =
+            "-fx-background-color: transparent;" +
+            "-fx-border-width: 0;" +
+            "-fx-font-family: '" + fontFamily + "';" +
+            "-fx-font-size: 32px;" +
+            "-fx-text-fill: white;" +
+            "-fx-padding: 10 20;" +
+            "-fx-cursor: hand;";
+
+        Button nextButton = new Button("NEXT");
+        nextButton.setStyle(buttonNormalStyle);
+        nextButton.setOnMouseEntered(event -> nextButton.setStyle(buttonHoverStyle));
+        nextButton.setOnMouseExited(event -> nextButton.setStyle(buttonNormalStyle));
+        nextButton.setOnAction(event -> loadGameScene(mapDimensions, numOfBombs));
+
+        vbox.getChildren().addAll(
+            mapDimensionsLabel, mapDimensionsSlider,
+            bombPercentLabel, bombPercentSlider,
+            nextButton
+        );
 
         selectionScene = new Scene(vbox, WindowSettings.WINDOW_WIDTH, WindowSettings.WINDOW_HEIGHT);
+        
+        selectionScene.getStylesheets().add("data:text/css," +
+            ".slider .track { -fx-background-color: black; -fx-background-radius: 0; -fx-pref-height: 8px; }" +
+            ".slider .thumb { -fx-background-color: #07449e; -fx-border-color: black; -fx-border-width: 3px; -fx-background-radius: 0; -fx-pref-width: 18px; -fx-pref-height: 24px; }"
+        );
 
         stage.setScene(selectionScene);
         stage.show();
@@ -128,7 +174,9 @@ public class GameManager {
     {
         this.firstClickDone = false;
 
-        
+        Font pixelFont = Font.loadFont(getClass().getResourceAsStream("/fonts/pixel.ttf"), 24);
+        String fontFamily = (pixelFont != null) ? pixelFont.getFamily() : "Courier New";
+
         double margin = 20;
         double hudHeight = 40;
         
@@ -137,7 +185,11 @@ public class GameManager {
         double boardSize = Math.min(availableWidth, availableHeight);
         
         Label flagCounterLabel = new Label("Flags: " + numOfBombs);
-        flagCounterLabel.setStyle("-fx-text-fill: white; -fx-font-size: 20px; -fx-font-weight: bold;");
+        flagCounterLabel.setStyle(
+        "-fx-text-fill: white;" +
+        "-fx-font-size: 20px;" +
+        "-fx-font-family: '" + fontFamily + "';"
+        );
 
         HBox topBar = new HBox(flagCounterLabel);
         topBar.setAlignment(Pos.CENTER);
