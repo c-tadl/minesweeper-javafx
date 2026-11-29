@@ -7,7 +7,7 @@ import javafx.scene.text.FontWeight;
 public class NumberCell extends Cell{
     private int neighboringBombCount;
 
-    NumberCell(MapManager manager, int size, Vector2 mapPosition)
+    NumberCell(MapManager manager, float size, Vector2 mapPosition)
     {
         super(manager, size, mapPosition);
     }
@@ -16,16 +16,23 @@ public class NumberCell extends Cell{
     public void reveal()
     {
         super.reveal();
+        manager.numOfNumberCellsUnrevealed--;
         if (neighboringBombCount != 0)
         {
             this.setText(String.valueOf(neighboringBombCount));
             this.setTextFill(Color.WHITE);
             this.setFont(Font.font("System", FontWeight.BOLD, 14));
         }
-
-        if (neighboringBombCount == 0)
+        else if (neighboringBombCount == 0)
         {
             manager.radialClearSurroundingCells(this);
+        }
+
+        System.out.println(manager.numOfNumberCellsUnrevealed);
+        if (manager.numOfNumberCellsUnrevealed == 0)
+        {
+            // Win State
+            manager.getGameManager().loadWinScene();
         }
     }
 

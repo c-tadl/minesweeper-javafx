@@ -1,7 +1,7 @@
 package com.minesweeper;
 
 public class BombCell extends Cell{
-    BombCell(MapManager manager, int size, Vector2 mapPosition)
+    BombCell(MapManager manager, float size, Vector2 mapPosition)
     {
         super(manager, size, mapPosition);
         this.hasBomb = true;

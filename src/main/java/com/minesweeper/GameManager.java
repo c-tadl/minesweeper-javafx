@@ -6,6 +6,8 @@ import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Slider;
+import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
@@ -18,8 +20,13 @@ public class GameManager {
     private Stage stage;
 
     private Scene startScene;
+    private Scene selectionScene;
     private Scene gameScene;
+    private Scene winScene;
+    private Scene gameOverScene;
+
     private boolean firstClickDone;
+    private int mapDimensions, numOfBombs;
 
     GameManager(Stage stage)
     {
@@ -30,7 +37,7 @@ public class GameManager {
     public void loadStartScene()
     {
         Pane pane = new Pane();
-        pane.setBackground(TextureManager.createBackground("textures/titlescreen.png", WindowSettings.WINDOW_WIDTH, WindowSettings.WINDOW_HEIGHT));
+        pane.setBackground(TextureManager.createBackground("textures/titlescreen.png", (int)WindowSettings.WINDOW_WIDTH, (int)WindowSettings.WINDOW_HEIGHT));
 
         // Create Button
         Button playButton = new Button();
@@ -40,7 +47,7 @@ public class GameManager {
         playButton.setBackground(TextureManager.createBackground("textures/startbutton_1.png", 512, 256));
 
         playButton.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
-            loadGameScene();
+            loadSelectionScene();
             System.out.println("Starting Game...");
         });
 
@@ -64,23 +71,91 @@ public class GameManager {
         stage.show();
     }
 
-    public void loadGameScene()
+    public void loadSelectionScene()
+    {
+        VBox vbox = new VBox();
+
+        // Add slider for selecting map dimensions
+        Slider mapDimensionsSlider = new Slider(8, 20, 16);
+        Label mapDimensionsLabel = new Label("16");
+
+        mapDimensions = 16;
+        mapDimensionsSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
+            mapDimensions = newVal.intValue();
+            mapDimensionsLabel.setText(String.format("%d", newVal.intValue()));
+        });
+
+        mapDimensionsSlider.setMajorTickUnit(1);
+        mapDimensionsSlider.setMinorTickCount(0);
+        mapDimensionsSlider.setSnapToTicks(true);
+
+        vbox.getChildren().add(mapDimensionsSlider);
+        vbox.getChildren().add(mapDimensionsLabel);
+
+        // Add slider for selecting number of bombs
+        Slider numOfBombsSlider = new Slider(1, 60, 20);
+        Label numOfBombsLabel = new Label("20");
+
+        numOfBombsSlider.setMajorTickUnit(1);
+        numOfBombsSlider.setMinorTickCount(0);
+        numOfBombsSlider.setSnapToTicks(true);
+
+        numOfBombs = 20;
+        numOfBombsSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
+            numOfBombs = newVal.intValue();
+            numOfBombsLabel.setText(String.format("%d", newVal.intValue()));
+        });
+
+        vbox.getChildren().add(numOfBombsSlider);
+        vbox.getChildren().add(numOfBombsLabel);
+
+        Button nextButton = new Button();
+        nextButton.setText("NEXT");
+        
+        nextButton.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
+            loadGameScene(mapDimensions, numOfBombs);
+        });
+
+        vbox.getChildren().add(nextButton);
+
+        selectionScene = new Scene(vbox, WindowSettings.WINDOW_WIDTH, WindowSettings.WINDOW_HEIGHT);
+
+        stage.setScene(selectionScene);
+        stage.show();
+    }
+
+    public void loadGameScene(int mapDimensions, int numOfBombs)
     {
         this.firstClickDone = false;
 
-        Pane mapPane = new Pane();
+        
+        double margin = 20;
+        double hudHeight = 40;
+        
+        double availableWidth = WindowSettings.WINDOW_WIDTH - (margin * 2);
+        double availableHeight = WindowSettings.WINDOW_HEIGHT - (margin * 2) - hudHeight;
+        double boardSize = Math.min(availableWidth, availableHeight);
+        
+        Label flagCounterLabel = new Label("Flags: " + numOfBombs);
+        flagCounterLabel.setStyle("-fx-text-fill: white; -fx-font-size: 20px; -fx-font-weight: bold;");
 
-        MapManager manager = new MapManager(this, 16, 40);
+        HBox topBar = new HBox(flagCounterLabel);
+        topBar.setAlignment(Pos.CENTER);
+        topBar.setPrefHeight(hudHeight);
+
+        Pane mapPane = new Pane();
+        
+        mapPane.setMinSize(boardSize, boardSize);
+        mapPane.setPrefSize(boardSize, boardSize);
+        mapPane.setMaxSize(boardSize, boardSize);
+
+        MapManager manager = new MapManager(this, mapDimensions, numOfBombs, boardSize);
+        manager.setFlagCounterLabel(flagCounterLabel);
         manager.loadMap(mapPane);
 
-        double mapWidth = manager.getMapDimensions() * (WindowSettings.WINDOW_WIDTH) / manager.getMapDimensions();
-        double mapHeight = manager.getMapDimensions() * (WindowSettings.WINDOW_WIDTH) / manager.getMapDimensions();
-
-        mapPane.setMinSize(mapWidth, mapHeight);
-        mapPane.setPrefSize(mapWidth, mapHeight);
-        mapPane.setMaxSize(mapWidth, mapHeight);
-
-        StackPane root = new StackPane(mapPane);
+        VBox root = new VBox(10, topBar, mapPane);
+        root.setAlignment(Pos.CENTER);
+        root.setPadding(new Insets(margin));
         root.setStyle("-fx-background-color: #07449e;");
 
         gameScene = new Scene(root, WindowSettings.WINDOW_WIDTH, WindowSettings.WINDOW_HEIGHT);
@@ -89,10 +164,47 @@ public class GameManager {
         stage.show();
     }
 
+    public void loadWinScene()
+    {
+        Pane pane = new Pane();
+        pane.setBackground(TextureManager.createBackground("textures/winnerscreen.png", (int)WindowSettings.WINDOW_WIDTH, (int)WindowSettings.WINDOW_HEIGHT));
+
+        // Create Button
+        Button replayButton = new Button();
+        replayButton.setPrefSize(300, 150);
+        replayButton.setLayoutX((WindowSettings.WINDOW_WIDTH - 300) / 2);
+        replayButton.setLayoutY((WindowSettings.WINDOW_HEIGHT - WindowSettings.WINDOW_HEIGHT / 3) - 75);
+        replayButton.setBackground(TextureManager.createBackground("textures/retrybutton_1.png", 512, 256));
+
+        replayButton.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
+            loadStartScene();
+            System.out.println("Replaying Game...");
+        });
+
+        replayButton.setOnMouseEntered(event -> 
+            {
+                replayButton.setBackground(TextureManager.createBackground("textures/retrybutton_2.png", 512, 256));
+            }
+        );
+
+        replayButton.setOnMouseExited(event -> 
+            {
+                replayButton.setBackground(TextureManager.createBackground("textures/retrybutton_1.png", 512, 256));
+            }
+        );
+
+        pane.getChildren().add(replayButton);
+        
+        winScene = new Scene(pane, WindowSettings.WINDOW_WIDTH, WindowSettings.WINDOW_HEIGHT);
+
+        stage.setScene(winScene);
+        stage.show();
+    }
+
     public void loadGameOverScene()
     {
         Pane pane = new Pane();
-        pane.setBackground(TextureManager.createBackground("textures/gameoverscreen.png", WindowSettings.WINDOW_WIDTH, WindowSettings.WINDOW_HEIGHT));
+        pane.setBackground(TextureManager.createBackground("textures/gameoverscreen.png", (int)WindowSettings.WINDOW_WIDTH, (int)WindowSettings.WINDOW_HEIGHT));
 
         // Create Button
         Button restartButton = new Button();
@@ -120,9 +232,9 @@ public class GameManager {
 
         pane.getChildren().add(restartButton);
 
-        startScene = new Scene(pane, WindowSettings.WINDOW_WIDTH, WindowSettings.WINDOW_HEIGHT);
+        gameOverScene = new Scene(pane, WindowSettings.WINDOW_WIDTH, WindowSettings.WINDOW_HEIGHT);
 
-        stage.setScene(startScene);
+        stage.setScene(gameOverScene);
         stage.show();
     }
 

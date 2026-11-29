@@ -13,13 +13,13 @@ public abstract class Cell extends Button {
     private boolean isFlagged = false;
     protected boolean hasBomb;
 
-    int size;
+    float size;
     Vector2 mapPosition;
-    Vector2 windowPosition;
+    Vector2f windowPosition;
 
     Background forestTexture;
 
-    Cell(MapManager manager, int size, Vector2 mapPosition)
+    Cell(MapManager manager, float size, Vector2 mapPosition)
     {
         this.manager = manager;
 
@@ -27,7 +27,7 @@ public abstract class Cell extends Button {
         this.setPrefSize(size, size);
 
         this.mapPosition = mapPosition;
-        windowPosition = new Vector2(mapPosition.x * size, mapPosition.y * size);
+        windowPosition = new Vector2f(mapPosition.x * size, mapPosition.y * size);
 
         this.setLayoutX(windowPosition.x);
         this.setLayoutY(windowPosition.y);
@@ -48,7 +48,7 @@ public abstract class Cell extends Button {
                         }
                         reveal();
                     }
-                    else if (event.getButton() == MouseButton.SECONDARY)
+                    else if (event.getButton() == MouseButton.SECONDARY && manager.getGameManager().getFirstClickStatus())
                     {
                         flag();
                     }
@@ -90,7 +90,7 @@ public abstract class Cell extends Button {
         mapPosition.x = x;
         mapPosition.y = y;
 
-        windowPosition = new Vector2(mapPosition.x * size, mapPosition.y * size);
+        windowPosition = new Vector2f(mapPosition.x * size, mapPosition.y * size);
 
         this.setLayoutX(windowPosition.x);
         this.setLayoutY(windowPosition.y);
@@ -105,18 +105,21 @@ public abstract class Cell extends Button {
 
     public void flag()
     {
-        if(!isFlagged)
+        if(!isFlagged && manager.numOfRemainingFlags != 0)
         {   
             isFlagged = true;
             this.setBackground(TextureManager.createBackgroundFlag(forestTexture));
             System.out.println("Flagged, (" + mapPosition.x + ", " + mapPosition.y + ")");
+            manager.numOfRemainingFlags--;
         }
-        else
+        else if (isFlagged)
         {
             isFlagged = false;
             this.setBackground(forestTexture);
             System.out.println("Unflagged, (" + mapPosition.x + ", " + mapPosition.y + ")");
+            manager.numOfRemainingFlags++;
         }
+        manager.updateFlagCounter();
     }
 
     public boolean getRevealedStatus()
